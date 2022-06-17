@@ -6,6 +6,7 @@ La idea es ir volcando en ésta wiki algunas notas sobre el refactor que estamos
 El objetivo de éste módulo es encapsular los requests en un solo lugar. Acá deberíamos definir los diferentes tipos de requests: `GET`, `POST`, `PUT`, `PATCH` y `DELETE`. Por qué hacerlo desde acá si podemos llamar directamente a `fetch` desde donde lo necesitemos?
 
 - Facilitamos las llamadas, de tal modo que no tenemos que pensar en una api_key, la url o cosas que incluso pueden cambiar con el tiempo. Si llamamos a `fetch` desde donde lo necesitemos y la api key cambia por alguna razón, tendríamos que hacer cambios en un montón de lugares. Claro que podemos definir esas variables como de entorno, pero igualmente podrían cambiar los nombres de los parámetros, o incluso el nombre de algún endpoint.
+Es más, de hecho incluso podría decidirse cambiar el servicio de `api.themoviedb.org` por otro diferente y que tenga otros parámetros o formatos para enviar parámetros.
 
 - Delegamos la dependencia de un determinado servicio externo (en éste caso `fetch`) a un único módulo. Por ejemplo, suele ser muy habitual usar `axios` para hacer requests HTTP (en lugar de fetch). Supongamos que queremos cambiar a axios (yo por ejemplo lo haría para facilitar los mocks en los unit tests - que ya veremos más adelante ;-) ). Solo tendríamos que cambiar la dependencia en `utils/http` y listo, todo el resto de la app debería seguir funcionando sin problemas.
 
@@ -95,4 +96,43 @@ Luego con la función `join(separator)` concatenamos cada item usando lo que hay
 
 ```javascript
 console.log(args.join('&')) --> "languate=ES-es&page=1&include_adult=false"
+```
+
+## `services/`
+
+Acá tenemos un nivel más de abstracción, y son las funciones que deberían ser llamadas desde los componentes finales.
+Para el ejemplo de obtener los géneros, por qué no llamamos al `get` de `utils/http` directamente desde el componente?
+Bueno, ésto tiene varias ventajas:
+
+- Desde el componente podemos querer mostrar información obtenida desde dos endpoints diferentes y que éste los reciba en un solo objeto fácilmente manejable por la UI, entonces por ejemplo, supongamos que queremos obtener una peli y además los datos del productor para mostrarlos en pantalla, pero en los datos de la peli recibimos solamente un productorId, el cual tenemos que obtener desde otro endpoints. Entonces, tendríamos algo así:
+
+```javascript
+// services/movie.js
+import { get } from '../utils/http'
+
+export async function getMovie(movieId) {
+  const movie = await get(`movies/${movieId}`)
+  const producers = await get('movies/${movieId}/producers')
+  return {
+    ...movie,
+    producers
+  }
+}
+```
+
+Entonces, desde el componente, simplemente llamamos a ese servicio:
+
+```javascript
+import React from 'react'
+
+// ...
+
+export const MyComponent = ({ movieId }) => {
+  useEffect(() => {
+    const fetchMovie = async () => {
+      setMovie(await getMovie(movieId))
+    }
+    fetchMovie()
+  }, [])
+}
 ```
