@@ -120,6 +120,10 @@ export async function getMovie(movieId) {
 }
 ```
 
+> Nota: En éste caso, primero se obtiene la película, y después se obtienen los productores.
+> Como ya tenemos el movieId que necesitamos para ambas, ésto podría hacerse en paralelo.
+> Eso lo vamos a ver más adelante :)
+
 Entonces, desde el componente, simplemente llamamos a ese servicio:
 
 ```javascript
